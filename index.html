@@ -1896,6 +1896,32 @@ headCard=c=>{const mx=hpMax(c),hp=hpNow(c),id=c.id,n=c.nivel||1,hd=CL[c.classe]?
   <div class="pills"><span class="pill">Iniciativa <b>${sg(mod(c.attrs.Des))}</b></span><span class="pill">Proficiência <b>+${profL(n)}</b></span><span class="pill">Dados de vida <b>${n-(c.dvu||0)}/${n}d${hd}</b></span></div>
   <div class="bar"><button class="btn sm" onclick="dvGasta('${id}')">Gastar dado de vida</button><button class="btn sm" onclick="descanso('${id}','C')">Descanso curto</button><button class="btn sm primary" onclick="descanso('${id}','L')">Descanso longo</button></div>${condPanel(c)}</div>`:''}</div>`};
 
+/* ===== Consulta de fichas dos players (somente leitura) ===== */
+let CFID='',CFQ='';
+function cfLinha(c){const s=cstats(c),mx=hpMax(c),hp=hpNow(c),ca=armorCA(c)??s.ca,pr=new Set(c.pericias||[]),pp=10+mod(c.attrs.Sab)+(pr.has('Percepção')?s.prof:0);
+  return `<button class="shit" style="text-align:left;cursor:pointer;width:100%;font:inherit;color:inherit" onclick="CFID='${c.id}';rp();toTop()"><div><b>${esc(c.nome)}</b><small>${esc(c.especie||'')} ${esc(c.classe)} · nível ${c.nivel||1}${c.subclasse?' · '+esc(c.subclasse):''}</small>${(c.cond||[]).length?`<small>${c.cond.map(esc).join(', ')}</small>`:''}</div><div class="acts"><span class="pill">PV <b>${hp}/${mx}</b></span><span class="pill">CA <b>${ca}</b></span><span class="pill">Perc. <b>${pp}</b></span><span class="pill">Desl. <b>${s.desl} m</b></span></div></button>`}
+function cfFicha(c){const s=cstats(c),mx=hpMax(c),hp=hpNow(c),ca=armorCA(c)??s.ca,sv=(CLD[c.classe]?CLD[c.classe].sv:'').split(', '),pr=new Set(c.pericias||[]),pp=10+mod(c.attrs.Sab)+(pr.has('Percepção')?s.prof:0);
+  const inv=c.inv||[],eq=inv.filter(i=>i.eq),mochila=inv.filter(i=>!i.eq),spl=(c.spl||[]).map(x=>({n:x.n,s:(typeof MAGIAS!=='undefined'&&MAGIAS.find(y=>y[0]===x.n))})).sort((a,b)=>(a.s?a.s[1]:99)-(b.s?b.s[1]:99));
+  const pe=c.pers||{},temP=Object.values(pe).some(v=>v);
+  return `<div class="bar"><button class="btn" onclick="CFID='';rp();toTop()">← Fichas dos players</button></div>
+  <div class="sheethead">${avatar(c)}<div class="grow"><h2>${esc(c.nome)}</h2><p>${esc(c.especie)} ${esc(c.classe)} · nível ${c.nivel||1}${c.subclasse?' · '+esc(c.subclasse):''} · ${esc(c.antecedente||'')} · ${esc(c.alinhamento||'')}</p></div></div>
+  <div class="stats"><div class="stat"><span class="v">${hp}/${mx}</span><span class="l">PV</span></div><div class="stat"><span class="v">${ca}</span><span class="l">CA</span></div><div class="stat"><span class="v">+${s.prof}</span><span class="l">Proficiência</span></div><div class="stat"><span class="v">${sg(mod(c.attrs.Des))}</span><span class="l">Iniciativa</span></div><div class="stat"><span class="v">${s.desl}</span><span class="l">Desl. (m)</span></div><div class="stat"><span class="v">${pp}</span><span class="l">Perc. passiva</span></div></div>
+  ${(c.cond||[]).length?`<div class="card"><h3>Condições</h3>${c.cond.map(k=>`<p class="small"><b>${esc(k)}:</b> ${typeof CDESC!=='undefined'&&CDESC[k]?CDESC[k]:''}</p>`).join('')}</div>`:''}
+  <div class="abil">${A.map(a=>`<div class="ab"><div class="nm">${ANAME[a]}</div><span class="sc">${c.attrs[a]}</span><span class="md" style="cursor:default">${sg(mod(c.attrs[a]))}</span></div>`).join('')}</div>
+  <div class="cols"><div class="card"><h3>Salvaguardas</h3>${A.map(a=>{const p=sv.includes(a);return `<div class="li"><span class="prof" data-v="${p?1:0}"></span><span class="nm">${ANAME[a]}</span><b>${sg(mod(c.attrs[a])+(p?s.prof:0))}</b></div>`}).join('')}</div>
+  <div class="card"><h3>Perícias</h3>${Object.keys(SKA).map(k=>{const p=pr.has(k);return `<div class="li"><span class="prof" data-v="${p?1:0}"></span><span class="nm">${k} <small>(${SKA[k]})</small></span><b>${sg(mod(c.attrs[SKA[k]])+(p?s.prof:0))}</b></div>`}).join('')}</div></div>
+  <div class="card" style="margin-top:14px"><h3>Idiomas</h3><div class="pills">${(c.idiomas||['Comum']).map(i=>`<span class="pill">${esc(i)}</span>`).join('')}</div></div>
+  ${inv.length?`<div class="card"><h3>Equipamento</h3>${eq.length?`<p><b>Em uso:</b> ${eq.map(i=>esc(i.n)).join(', ')}</p>`:''}${mochila.length?`<p><b>Mochila:</b> ${mochila.map(i=>esc(i.n)+(i.q>1?' ×'+i.q:'')).join(', ')}</p>`:''}</div>`:''}
+  ${spl.length?`<div class="card"><h3>Magias</h3><div class="pills">${spl.map(x=>`<span class="pill">${esc(x.n)}${x.s?' <small>('+(x.s[1]?x.s[1]+'º':'truque')+')</small>':''}</span>`).join('')}</div></div>`:''}
+  ${temP?`<div class="card"><h3>Personalidade</h3>${Object.entries(pe).filter(e=>e[1]).map(([k,v])=>`<p><b>${esc(k)}:</b> ${esc(v)}</p>`).join('')}</div>`:''}
+  ${c.historia?`<div class="card"><h3>História</h3><p style="white-space:pre-wrap">${esc(c.historia)}</p></div>`:''}`}
+TABV.fichasc=()=>{const l=getChars(),c=CFID&&l.find(x=>x.id===CFID);if(c)return cfFicha(c);CFID='';
+  const q=CFQ.trim().toLowerCase(),f=l.filter(x=>!q||[x.nome,x.classe,x.especie,x.subclasse].join(' ').toLowerCase().includes(q));
+  return `<div class="card"><h3>Fichas dos players</h3><p class="small muted">Consulta rápida, só leitura. Mostra os personagens salvos neste aparelho.</p>${l.length>3?`<input id="cfq" type="search" placeholder="Buscar por nome, classe ou espécie" value="${esc(CFQ)}" oninput="CFQ=this.value;cfFiltra()" style="width:100%;margin-top:8px">`:''}</div><div class="shgrid" id="cfl" style="margin-top:12px">${f.length?f.map(cfLinha).join(''):`<div class="card empty"><p>${l.length?'Nenhum personagem encontrado.':'Nenhum personagem salvo ainda. Crie um em Personagens ou importe um arquivo JSON.'}</p></div>`}</div>`};
+function cfFiltra(){const q=CFQ.trim().toLowerCase(),f=getChars().filter(x=>!q||[x.nome,x.classe,x.especie,x.subclasse].join(' ').toLowerCase().includes(q));$('#cfl').innerHTML=f.length?f.map(cfLinha).join(''):'<div class="card empty"><p>Nenhum personagem encontrado.</p></div>'}
+AREAS.mestre[3].splice(Math.max(1,AREAS.mestre[3].findIndex(t=>t[0]==='personagens')+1),0,['fichasc','Fichas dos players']);
+AREAS.player[3].splice(Math.max(1,AREAS.player[3].findIndex(t=>t[0]==='personagens')+1),0,['fichasc','Fichas dos players']);
+
 buildNav();applyTheme(lsGet('rv_theme','auto'));$('#themeBtn').onclick=cycleTheme;
 window.addEventListener('hashchange',route);
 route();
